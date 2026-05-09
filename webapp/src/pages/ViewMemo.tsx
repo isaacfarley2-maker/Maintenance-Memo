@@ -268,7 +268,10 @@ export default function ViewMemo() {
   }
 
   const activeAreas = memo
-    ? AREA_LABELS.filter(({ key }) => memo[key]?.status !== "N/A")
+    ? AREA_LABELS.filter(({ key }) => {
+        const area = memo[key];
+        return area && area.status && area.status !== "N/A";
+      })
     : [];
 
   return (
@@ -427,12 +430,12 @@ export default function ViewMemo() {
               </>
             ) : null}
 
-            {/* Comments section */}
-            {comments && comments.length > 0 ? (
+            {/* Comments section — only render after the query resolves */}
+            {comments !== undefined ? (
               <>
                 <div className="px-4 py-2 bg-background border-b border-border flex items-center justify-between">
                   <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
-                    Replies ({comments.length})
+                    {comments.length > 0 ? `Replies (${comments.length})` : "Replies"}
                   </span>
                   {comments.some((c: CommentResponse) => !c.isRead) ? (
                     <button
@@ -443,44 +446,39 @@ export default function ViewMemo() {
                     </button>
                   ) : null}
                 </div>
-                <div className="bg-card">
-                  {comments.map((comment: CommentResponse) => (
-                    <div
-                      key={comment.id}
-                      className={cn(
-                        "px-4 py-4 border-b border-border",
-                        !comment.isRead ? "border-l-2 border-l-primary" : ""
-                      )}
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-foreground">
-                            {comment.author || "Anonymous"}
-                          </span>
-                          {comment.area ? (
-                            <span className="text-xs bg-secondary text-foreground px-2 py-0.5 rounded border border-border">
-                              {comment.area}
+                {comments.length === 0 ? (
+                  <div className="bg-card px-4 py-4 border-b border-border">
+                    <p className="text-sm text-muted-foreground">No replies yet. Generate a PDF to share the memo and invite a reply.</p>
+                  </div>
+                ) : (
+                  <div className="bg-card">
+                    {comments.map((comment: CommentResponse) => (
+                      <div
+                        key={comment.id}
+                        className={cn(
+                          "px-4 py-4 border-b border-border",
+                          !comment.isRead ? "border-l-2 border-l-primary" : ""
+                        )}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm text-foreground">
+                              {comment.author || "Anonymous"}
                             </span>
-                          ) : null}
+                            {comment.area ? (
+                              <span className="text-xs bg-secondary text-foreground px-2 py-0.5 rounded border border-border">
+                                {comment.area}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="text-xs text-muted-foreground">{timeAgo(comment.createdAt)}</span>
                         </div>
-                        <span className="text-xs text-muted-foreground">{timeAgo(comment.createdAt)}</span>
+                        <p className="text-sm text-foreground whitespace-pre-wrap">{comment.body}</p>
                       </div>
-                      <p className="text-sm text-foreground whitespace-pre-wrap">{comment.body}</p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </>
-            ) : (
-              <div className="px-4 py-2 bg-background border-b border-border">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
-                  Replies
-                </span>
-              </div>
-            )}
-            {comments && comments.length === 0 ? (
-              <div className="bg-card px-4 py-4 border-b border-border">
-                <p className="text-sm text-muted-foreground">No replies yet. Generate a PDF to share the memo and invite a reply.</p>
-              </div>
             ) : null}
 
             {/* PDF Section */}
