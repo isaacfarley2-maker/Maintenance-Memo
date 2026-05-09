@@ -8,26 +8,38 @@ datasource db {
 }
 
 model Memo {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   date              String
   dayType           String
-  crewCount         Int      @default(0)
+  crewCount         Int       @default(0)
   courseStatus      String
-  overallUpdate     String   @default("")
-  quickFlags        String   @default("[]")
-  paulFollowUp      String   @default("")
-  tomorrowCarryover String   @default("")
-  dailySetup        String   @default("{}")
-  greens            String   @default("{}")
-  teesApproaches    String   @default("{}")
-  fairwaysRough     String   @default("{}")
-  bunkers           String   @default("{}")
-  irrigation        String   @default("{}")
-  shopEquipment     String   @default("{}")
-  projectsAdmin     String   @default("{}")
-  paulNote          String   @default("")
-  pdfData          String?
-  pdfGeneratedAt   DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  overallUpdate     String    @default("")
+  quickFlags        String    @default("[]")
+  paulFollowUp      String    @default("")
+  tomorrowCarryover String    @default("")
+  dailySetup        String    @default("{}")
+  greens            String    @default("{}")
+  teesApproaches    String    @default("{}")
+  fairwaysRough     String    @default("{}")
+  bunkers           String    @default("{}")
+  irrigation        String    @default("{}")
+  shopEquipment     String    @default("{}")
+  projectsAdmin     String    @default("{}")
+  paulNote          String    @default("")
+  pdfData           String?
+  pdfGeneratedAt    DateTime?
+  comments          Comment[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  memoId    String
+  memo      Memo     @relation(fields: [memoId], references: [id], onDelete: Cascade)
+  author    String   @default("")
+  area      String   @default("")
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 }

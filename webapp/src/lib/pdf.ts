@@ -68,7 +68,7 @@ function labeledRow(doc: jsPDF, label: string, value: string, y: number): number
   return y + (lines.length * 4.5);
 }
 
-export function generateMemoPDF(memo: MemoResponse): Blob {
+export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
 
   // ── HEADER BAR ──
@@ -267,12 +267,26 @@ export function generateMemoPDF(memo: MemoResponse): Blob {
 
   // ── FOOTER ──
   const footerY = PAGE_H - 10;
-  drawDivider(doc, footerY - 4);
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(7.5);
+  drawDivider(doc, footerY - 5);
+
+  // "Reply with comments" link on left
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
+  const replyLabel = "Reply with comments \u2192";
+  doc.textWithLink(replyLabel, M, footerY - 1, { url: publicUrl });
+
+  // Generated timestamp on right
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
   doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
-  doc.text("Reply by text or email", M, footerY);
-  doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY, { align: "right" });
+  doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY - 1, { align: "right" });
+
+  // URL on next line, smaller
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
+  doc.text(publicUrl, M, footerY + 3);
 
   return doc.output("blob");
 }

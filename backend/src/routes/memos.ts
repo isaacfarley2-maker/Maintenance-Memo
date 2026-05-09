@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { db } from "../db";
-import { CreateMemoSchema, UpdateMemoSchema, MemoResponse } from "../types";
+import { CreateMemoSchema, UpdateMemoSchema, MemoResponse, InboxMemoResponse, CommentResponse } from "../types";
 
 export const memosRouter = new Hono();
 
@@ -26,6 +26,49 @@ function parseMemo(memo: any): MemoResponse {
 memosRouter.get("/", async (c) => {
   const memos = await db.memo.findMany({ orderBy: { date: "desc" } });
   return c.json({ data: memos.map(parseMemo) });
+});
+
+// GET /api/memos/inbox — memos with unread comments (MUST be before /:id)
+memosRouter.get("/inbox", async (c) => {
+  const memos = await db.memo.findMany({
+    where: { comments: { some: { isRead: false } } },
+    include: { _count: { select: { comments: { where: { isRead: false } } } } },
+    orderBy: { date: "desc" },
+  });
+  const result: InboxMemoResponse[] = memos.map((m) => ({
+    id: m.id,
+    date: m.date,
+    dayType: m.dayType,
+    courseStatus: m.courseStatus,
+    overallUpdate: m.overallUpdate,
+    unreadCount: m._count.comments,
+  }));
+  return c.json({ data: result });
+});
+
+// GET /api/memos/:id/comments — list all comments for a memo
+memosRouter.get("/:id/comments", async (c) => {
+  const id = c.req.param("id");
+  const comments = await db.comment.findMany({
+    where: { memoId: id },
+    orderBy: { createdAt: "desc" },
+  });
+  return c.json({
+    data: comments.map((comment): CommentResponse => ({
+      ...comment,
+      createdAt: comment.createdAt.toISOString(),
+    })),
+  });
+});
+
+// PATCH /api/memos/:id/comments/read-all — mark all comments on a memo as read
+memosRouter.patch("/:id/comments/read-all", async (c) => {
+  const id = c.req.param("id");
+  await db.comment.updateMany({
+    where: { memoId: id, isRead: false },
+    data: { isRead: true },
+  });
+  return c.json({ data: { ok: true } });
 });
 
 // POST /api/memos/:id/pdf — store base64 PDF

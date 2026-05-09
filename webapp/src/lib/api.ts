@@ -153,3 +153,43 @@ export const memosApi = {
     api.post<{ pdfGeneratedAt: string }>(`/api/memos/${id}/pdf`, { pdfBase64 }),
   getPdfUrl: (id: string) => `${import.meta.env.VITE_BACKEND_URL || ""}/api/memos/${id}/pdf`,
 };
+
+export interface CommentResponse {
+  id: string;
+  memoId: string;
+  author: string;
+  area: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface InboxMemoResponse {
+  id: string;
+  date: string;
+  dayType: string;
+  courseStatus: string;
+  overallUpdate: string;
+  unreadCount: number;
+}
+
+export interface MemoSnapshotResponse {
+  id: string;
+  date: string;
+  dayType: string;
+  courseStatus: string;
+  overallUpdate: string;
+}
+
+export const commentsApi = {
+  getForMemo: (memoId: string) =>
+    api.get<CommentResponse[]>(`/api/memos/${memoId}/comments`),
+  markAllRead: (memoId: string) =>
+    api.patch<{ ok: boolean }>(`/api/memos/${memoId}/comments/read-all`),
+  getInbox: () => api.get<InboxMemoResponse[]>("/api/memos/inbox"),
+  // Public endpoints — no auth needed
+  getSnapshot: (memoId: string) =>
+    api.get<MemoSnapshotResponse>(`/api/public/memo/${memoId}`),
+  submitComment: (memoId: string, data: { author: string; area: string; body: string }) =>
+    api.post<CommentResponse>(`/api/public/comment/${memoId}`, data),
+};

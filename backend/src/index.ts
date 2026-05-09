@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import "./env";
 import { sampleRouter } from "./routes/sample";
 import { memosRouter } from "./routes/memos";
+import { publicRouter } from "./routes/public";
 import { logger } from "hono/logger";
 
 const app = new Hono();
@@ -36,6 +37,7 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 // Routes
 app.route("/api/sample", sampleRouter);
 app.route("/api/memos", memosRouter);
+app.route("/api/public", publicRouter);
 
 const port = Number(process.env.PORT) || 3000;
 

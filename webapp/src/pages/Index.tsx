@@ -4,16 +4,6 @@ import { memosApi, type MemoResponse } from "@/lib/api";
 import { MemoCard } from "@/components/memo/MemoCard";
 import { Skeleton } from "@/components/ui/skeleton";
 
-function todayFormatted(): string {
-  const now = new Date();
-  return now.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 function LoadingSkeleton() {
   return (
     <div className="space-y-0">
@@ -75,18 +65,7 @@ export default function Index() {
     : [];
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-10 bg-primary text-primary-foreground px-4 pt-4 pb-4">
-        <div className="max-w-lg mx-auto">
-          <p className="text-xs font-medium opacity-70 uppercase tracking-widest mb-0.5">
-            Golf Course Superintendent
-          </p>
-          <h1 className="text-xl font-bold tracking-tight">Course Memo</h1>
-          <p className="text-xs opacity-60 mt-0.5">{todayFormatted()}</p>
-        </div>
-      </header>
-
+    <div className="bg-background">
       <div className="max-w-lg mx-auto">
         {/* New Memo button */}
         <div className="px-4 py-3 border-b border-border bg-card">

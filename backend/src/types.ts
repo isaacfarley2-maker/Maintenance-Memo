@@ -33,6 +33,33 @@ export type AreaWork = z.infer<typeof AreaWorkSchema>;
 export type CreateMemo = z.infer<typeof CreateMemoSchema>;
 export type UpdateMemo = z.infer<typeof UpdateMemoSchema>;
 
+export interface CommentResponse {
+  id: string;
+  memoId: string;
+  author: string;
+  area: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface InboxMemoResponse {
+  id: string;
+  date: string;
+  dayType: string;
+  courseStatus: string;
+  overallUpdate: string;
+  unreadCount: number;
+}
+
+export interface MemoSnapshotResponse {
+  id: string;
+  date: string;
+  dayType: string;
+  courseStatus: string;
+  overallUpdate: string;
+}
+
 export interface MemoResponse {
   id: string;
   date: string;

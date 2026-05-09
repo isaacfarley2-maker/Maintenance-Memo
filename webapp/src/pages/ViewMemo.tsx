@@ -1,7 +1,7 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { memosApi, type MemoResponse, type AreaWork } from "@/lib/api";
+import { memosApi, commentsApi, type MemoResponse, type AreaWork, type CommentResponse } from "@/lib/api";
 import { generateMemoPDF, memoFileName } from "@/lib/pdf";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,6 +134,17 @@ function LoadingSkeleton() {
   );
 }
 
+function timeAgo(isoStr: string): string {
+  const d = new Date(isoStr);
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
 const AREA_LABELS: { key: keyof Pick<MemoResponse, "dailySetup" | "greens" | "teesApproaches" | "fairwaysRough" | "bunkers" | "irrigation" | "shopEquipment" | "projectsAdmin">; name: string }[] = [
   { key: "dailySetup", name: "Daily Setup" },
   { key: "greens", name: "Greens" },
@@ -167,6 +178,20 @@ export default function ViewMemo() {
     },
   });
 
+  const { data: comments, refetch: refetchComments } = useQuery({
+    queryKey: ["comments", id],
+    queryFn: () => commentsApi.getForMemo(id ?? ""),
+    enabled: Boolean(id),
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: () => commentsApi.markAllRead(id ?? ""),
+    onSuccess: () => {
+      refetchComments();
+      queryClient.invalidateQueries({ queryKey: ["inbox"] });
+    },
+  });
+
   useEffect(() => {
     if (memo?.pdfGeneratedAt) setPdfState("done");
   }, [memo?.pdfGeneratedAt]);
@@ -175,7 +200,8 @@ export default function ViewMemo() {
     if (!memo) return;
     setPdfState("generating");
     try {
-      const blob = generateMemoPDF(memo);
+      const publicUrl = `${window.location.origin}/comment/${memo.id}`;
+      const blob = generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
 
       // Convert to base64 for cloud storage
@@ -221,7 +247,8 @@ export default function ViewMemo() {
     if (!memo) return;
     setPdfState("generating");
     try {
-      const blob = generateMemoPDF(memo);
+      const publicUrl = `${window.location.origin}/comment/${memo.id}`;
+      const blob = generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
       const file = new File([blob], fileName, { type: "application/pdf" });
       if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
@@ -398,6 +425,62 @@ export default function ViewMemo() {
                   <p className="text-sm text-foreground whitespace-pre-wrap">{memo.paulNote}</p>
                 </div>
               </>
+            ) : null}
+
+            {/* Comments section */}
+            {comments && comments.length > 0 ? (
+              <>
+                <div className="px-4 py-2 bg-background border-b border-border flex items-center justify-between">
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
+                    Replies ({comments.length})
+                  </span>
+                  {comments.some((c: CommentResponse) => !c.isRead) ? (
+                    <button
+                      onClick={() => markReadMutation.mutate()}
+                      className="text-xs text-primary font-medium hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  ) : null}
+                </div>
+                <div className="bg-card">
+                  {comments.map((comment: CommentResponse) => (
+                    <div
+                      key={comment.id}
+                      className={cn(
+                        "px-4 py-4 border-b border-border",
+                        !comment.isRead ? "border-l-2 border-l-primary" : ""
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm text-foreground">
+                            {comment.author || "Anonymous"}
+                          </span>
+                          {comment.area ? (
+                            <span className="text-xs bg-secondary text-foreground px-2 py-0.5 rounded border border-border">
+                              {comment.area}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="text-xs text-muted-foreground">{timeAgo(comment.createdAt)}</span>
+                      </div>
+                      <p className="text-sm text-foreground whitespace-pre-wrap">{comment.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="px-4 py-2 bg-background border-b border-border">
+                <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
+                  Replies
+                </span>
+              </div>
+            )}
+            {comments && comments.length === 0 ? (
+              <div className="bg-card px-4 py-4 border-b border-border">
+                <p className="text-sm text-muted-foreground">No replies yet. Generate a PDF to share the memo and invite a reply.</p>
+              </div>
             ) : null}
 
             {/* PDF Section */}
