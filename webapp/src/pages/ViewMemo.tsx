@@ -224,6 +224,7 @@ export default function ViewMemo() {
       if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
         await navigator.share({
           title: `Bloomingdale Daily Memo — ${memo.date}`,
+          text: `Reply with comments: ${publicUrl}`,
           files: [file],
         });
       } else {
@@ -252,7 +253,7 @@ export default function ViewMemo() {
       const fileName = memoFileName(memo.date);
       const file = new File([blob], fileName, { type: "application/pdf" });
       if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
-        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, files: [file] });
+        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, text: `Reply with comments: ${publicUrl}`, files: [file] });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
