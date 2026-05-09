@@ -220,12 +220,11 @@ export default function ViewMemo() {
       setPdfState("done");
 
       // Share via Web Share API (iOS share sheet)
-      const file = new File([blob], fileName, { type: "application/pdf" });
-      if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
+      if (navigator.share) {
         await navigator.share({
           title: `Bloomingdale Daily Memo — ${memo.date}`,
-          text: `Reply with comments: ${publicUrl}`,
-          files: [file],
+          text: `Reply with comments:`,
+          url: publicUrl,
         });
       } else {
         // Fallback: download
@@ -251,9 +250,8 @@ export default function ViewMemo() {
       const publicUrl = `${window.location.origin}/comment/${memo.id}`;
       const blob = await generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
-      const file = new File([blob], fileName, { type: "application/pdf" });
-      if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
-        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, text: `Reply with comments: ${publicUrl}`, files: [file] });
+      if (navigator.share) {
+        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, text: `Reply with comments:`, url: publicUrl });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
