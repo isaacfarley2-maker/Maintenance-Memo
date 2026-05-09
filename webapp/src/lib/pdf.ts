@@ -266,28 +266,28 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   const footerY = PAGE_H - 10;
   drawDivider(doc, footerY - 5);
 
-  // "Reply with comments" link on left — draw text, then add link annotation rect
+  // Footer label
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
-  const replyLabel = "Reply with comments ->";
-  doc.text(replyLabel, M, footerY - 1);
-  const replyW = doc.getTextWidth(replyLabel);
-  doc.link(M, footerY - 4, replyW, 4.5, { url: publicUrl });
+  doc.setFontSize(7.5);
+  doc.setTextColor(DARK_R, DARK_G, DARK_B);
+  doc.text("Reply with comments:", M, footerY - 4);
 
   // Generated timestamp on right
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
   doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
-  doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY - 1, { align: "right" });
+  doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY - 4, { align: "right" });
 
-  // URL on next line — also clickable
+  // Print the full https:// URL as plain text — iOS auto-detects and makes tappable
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.5);
-  doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
-  doc.text(publicUrl, M, footerY + 3);
-  const urlW = doc.getTextWidth(publicUrl);
-  doc.link(M, footerY + 0.5, urlW, 3.5, { url: publicUrl });
+  doc.setFontSize(8);
+  doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
+  doc.text(publicUrl, M, footerY + 1);
+  // Underline to signal it's a link
+  const urlTextW = doc.getTextWidth(publicUrl);
+  doc.setDrawColor(NAVY_R, NAVY_G, NAVY_B);
+  doc.setLineWidth(0.25);
+  doc.line(M, footerY + 1.8, M + urlTextW, footerY + 1.8);
 
   return doc.output("blob");
 }
