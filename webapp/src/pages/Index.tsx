@@ -52,17 +52,18 @@ function EmptyState() {
 }
 
 export default function Index() {
-  const { data: memos, isLoading } = useQuery({
+  const { data: memos, isLoading, isError, isFetching } = useQuery({
     queryKey: ["memos"],
     queryFn: () => memosApi.list(),
   });
 
-  const sorted = memos
+  // Guard against undefined — only treat as empty when query succeeds with []
+  const sorted = Array.isArray(memos)
     ? [...memos].sort(
         (a: MemoResponse, b: MemoResponse) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       )
-    : [];
+    : null;
 
   return (
     <div className="bg-background">
@@ -91,17 +92,27 @@ export default function Index() {
         </div>
 
         {/* Section label */}
-        {(!isLoading && sorted.length > 0) ? (
-          <div className="px-4 py-2 bg-background border-b border-border">
+        {(sorted && sorted.length > 0) ? (
+          <div className="px-4 py-2 bg-background border-b border-border flex items-center justify-between">
             <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
               Recent Memos
             </span>
+            {isFetching && !isLoading ? (
+              <span className="text-xs text-muted-foreground opacity-60">Refreshing…</span>
+            ) : null}
           </div>
         ) : null}
 
         {/* Content */}
         <div className="bg-card">
           {isLoading ? (
+            <LoadingSkeleton />
+          ) : isError ? (
+            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+              <p className="text-sm font-medium text-foreground mb-1">Could not load memos</p>
+              <p className="text-xs text-muted-foreground">Check your connection and try again.</p>
+            </div>
+          ) : sorted === null ? (
             <LoadingSkeleton />
           ) : sorted.length === 0 ? (
             <EmptyState />

@@ -22,9 +22,19 @@ function parseMemo(memo: any): MemoResponse {
   };
 }
 
-// GET /api/memos — list all, newest first
+// GET /api/memos — list all, newest first (excludes pdfData to keep response small)
 memosRouter.get("/", async (c) => {
-  const memos = await db.memo.findMany({ orderBy: { date: "desc" } });
+  const memos = await db.memo.findMany({
+    orderBy: { date: "desc" },
+    select: {
+      id: true, date: true, dayType: true, crewCount: true, courseStatus: true,
+      overallUpdate: true, quickFlags: true, paulFollowUp: true, tomorrowCarryover: true,
+      dailySetup: true, greens: true, teesApproaches: true, fairwaysRough: true,
+      bunkers: true, irrigation: true, shopEquipment: true, projectsAdmin: true,
+      paulNote: true, pdfGeneratedAt: true, createdAt: true, updatedAt: true,
+      // pdfData intentionally excluded — fetched only on single-memo GET
+    },
+  });
   return c.json({ data: memos.map(parseMemo) });
 });
 

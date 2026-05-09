@@ -11,7 +11,16 @@ import Inbox from "./pages/Inbox";
 import CommentPage from "./pages/CommentPage";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,         // data stays fresh for 30s — no refetch on every mount
+      gcTime: 5 * 60_000,        // keep unused cache for 5 min
+      retry: 1,                  // one retry on failure, then show error
+      refetchOnWindowFocus: false, // don't refetch when user switches tabs
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
