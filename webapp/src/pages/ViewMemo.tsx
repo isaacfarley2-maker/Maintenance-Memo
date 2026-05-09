@@ -223,8 +223,7 @@ export default function ViewMemo() {
       if (navigator.share) {
         await navigator.share({
           title: `Bloomingdale Daily Memo — ${memo.date}`,
-          text: `Reply with comments:`,
-          url: publicUrl,
+          text: `Reply with comments: ${publicUrl}`,
         });
       } else {
         // Fallback: download
@@ -251,7 +250,7 @@ export default function ViewMemo() {
       const blob = await generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
       if (navigator.share) {
-        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, text: `Reply with comments:`, url: publicUrl });
+        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, text: `Reply with comments: ${publicUrl}` });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
