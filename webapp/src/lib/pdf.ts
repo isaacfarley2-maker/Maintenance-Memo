@@ -103,18 +103,6 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   // ── SNAPSHOT ──
   y = sectionLabel(doc, "Snapshot", y);
 
-  // Course status badge
-  doc.setFontSize(8.5);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(DARK_R, DARK_G, DARK_B);
-  doc.text("Course Status", M, y);
-  const [cR, cG, cB] = courseStatusColor(memo.courseStatus);
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(cR, cG, cB);
-  doc.text(memo.courseStatus, M + 38, y);
-  y += 5;
-
   if (memo.overallUpdate) {
     y = labeledRow(doc, "Update", memo.overallUpdate, y);
     y += 1;
@@ -212,10 +200,19 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
-      const otherStr = area.otherWork.join("  ·  ");
+      const otherStr = area.otherWork.join("  \u00b7  ");
       const lines = doc.splitTextToSize(`Also: ${otherStr}`, CONTENT_W - 4);
       doc.text(lines, M + 4, y);
       y += lines.length * 3.8;
+    }
+
+    // No work details selected — show subtle note for Complete/Partial
+    if (!area.mainWork && (!area.otherWork || area.otherWork.length === 0) && (area.status === "Complete" || area.status === "Partial")) {
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(7.5);
+      doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
+      doc.text("Routine completed", M + 4, y);
+      y += 4;
     }
 
     // Skip reason
@@ -273,7 +270,7 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
-  const replyLabel = "Reply with comments \u2192";
+  const replyLabel = "Reply with comments ->";
   doc.textWithLink(replyLabel, M, footerY - 1, { url: publicUrl });
 
   // Generated timestamp on right
