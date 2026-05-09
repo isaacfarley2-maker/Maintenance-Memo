@@ -32,7 +32,7 @@ function formatDate(dateStr: string): string {
 function courseStatusColor(status: string): string {
   switch (status) {
     case "All systems normal":
-      return "bg-green-100 text-green-800 border-green-200";
+      return "bg-emerald-50 text-emerald-900 border-emerald-300";
     case "Minor issue":
       return "bg-yellow-100 text-yellow-800 border-yellow-200";
     case "Major issue":
@@ -47,7 +47,7 @@ function courseStatusColor(status: string): string {
 function areaStatusColor(status: AreaWork["status"]): string {
   switch (status) {
     case "Complete":
-      return "bg-green-100 text-green-800 border-green-200";
+      return "bg-emerald-50 text-emerald-900 border-emerald-300";
     case "Partial":
       return "bg-yellow-100 text-yellow-800 border-yellow-200";
     case "Skipped":

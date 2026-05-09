@@ -3,83 +3,14 @@ import { cn } from "@/lib/utils";
 import type { AreaWork } from "@/lib/api";
 
 export const AREA_OPTIONS: Record<string, string[]> = {
-  dailySetup: [
-    "Open course",
-    "Set hole locations",
-    "Prep equipment",
-    "Set flag rotation",
-    "Morning spray round",
-    "Course walk",
-  ],
-  greens: [
-    "Mow",
-    "Roll",
-    "Verticut",
-    "Aerate",
-    "Topdress",
-    "Hand water",
-    "Fertilize",
-    "Spray fungicide",
-    "Spray pesticide",
-    "Edge",
-    "Repair ballmarks",
-    "Syringe",
-  ],
-  teesApproaches: [
-    "Mow tees",
-    "Mow approaches",
-    "Edge tees",
-    "Fertilize",
-    "Spray",
-    "Divot fill",
-    "Renovate",
-    "Topdress",
-  ],
-  fairwaysRough: [
-    "Mow fairways",
-    "Mow rough",
-    "Fertilize",
-    "Spray",
-    "Verticut",
-    "Overseed",
-    "Topdress fairways",
-  ],
-  bunkers: [
-    "Rake bunkers",
-    "Edge bunkers",
-    "Sand work",
-    "Add sand",
-    "Repair wash-outs",
-    "Liner repair",
-  ],
-  irrigation: [
-    "Morning check",
-    "Repair heads",
-    "Hand water",
-    "System audit",
-    "Repair main line",
-    "Controller update",
-    "Leak check",
-  ],
-  shopEquipment: [
-    "Equipment maintenance",
-    "Equipment repair",
-    "Sharpen/grind reels",
-    "Clean shop",
-    "Safety check",
-    "Fuel/oil check",
-    "Parts order",
-  ],
-  projectsAdmin: [
-    "Special project",
-    "Safety meeting",
-    "Training",
-    "Chemical inventory",
-    "Budget review",
-    "Staff scheduling",
-    "OSHA compliance",
-    "Agronomic review",
-  ],
+  dailySetup: ["Cups/flags", "Markers", "Range detail", "Trash/signs"],
+  greens: ["Mow/roll", "Cups", "Water", "Repair/seed"],
+  teesApproaches: ["Mow/divots", "Water", "Spray/topdress", "Weed/detail"],
+  fairwaysRough: ["Fairways", "Rough", "Spot spray", "Cart paths"],
+  bunkers: ["Raked", "Edges", "Washouts", "Needs sand"],
+  irrigation: ["Programs", "Heads", "Wire/valve", "Pond"],
+  shopEquipment: ["Service", "Repair", "Reels/HOC", "Parts"],
+  projectsAdmin: ["Trees", "Landscape", "Admin", "Safety"],
 };
 
 const STATUSES: AreaWork["status"][] = ["Complete", "Partial", "Skipped", "N/A"];
@@ -87,7 +18,7 @@ const STATUSES: AreaWork["status"][] = ["Complete", "Partial", "Skipped", "N/A"]
 function statusBadgeClass(status: AreaWork["status"]): string {
   switch (status) {
     case "Complete":
-      return "bg-green-100 text-green-800 border-green-200";
+      return "bg-emerald-50 text-emerald-900 border-emerald-300";
     case "Partial":
       return "bg-yellow-100 text-yellow-800 border-yellow-200";
     case "Skipped":
@@ -102,7 +33,7 @@ function statusPillActive(status: AreaWork["status"], current: AreaWork["status"
   if (status !== current) return "bg-card text-foreground border-border hover:bg-secondary";
   switch (status) {
     case "Complete":
-      return "bg-green-600 text-white border-green-600";
+      return "bg-emerald-900 text-white border-emerald-900";
     case "Partial":
       return "bg-yellow-500 text-white border-yellow-500";
     case "Skipped":

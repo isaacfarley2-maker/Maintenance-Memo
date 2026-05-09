@@ -20,7 +20,7 @@ function formatDate(dateStr: string): string {
 function courseStatusDot(status: string): string {
   switch (status) {
     case "All systems normal":
-      return "bg-green-500";
+      return "bg-emerald-800";
     case "Minor issue":
       return "bg-yellow-400";
     case "Major issue":

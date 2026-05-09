@@ -39,7 +39,7 @@ function statusColorClass(color: string, active: boolean): string {
   }
   switch (color) {
     case "green":
-      return "bg-green-600 text-white border-green-600";
+      return "bg-emerald-900 text-white border-emerald-900";
     case "yellow":
       return "bg-yellow-500 text-white border-yellow-500";
     case "red":

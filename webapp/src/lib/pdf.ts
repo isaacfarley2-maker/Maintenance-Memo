@@ -6,7 +6,7 @@ const DARK_R = 32, DARK_G = 40, DARK_B = 55;
 const GRAY_R = 100, GRAY_G = 112, GRAY_B = 130;
 const LGRAY_R = 243, LGRAY_G = 244, LGRAY_B = 246;
 const WHITE_R = 255, WHITE_G = 255, WHITE_B = 255;
-const GREEN_R = 22, GREEN_G = 101, GREEN_B = 52;
+const GREEN_R = 6, GREEN_G = 78, GREEN_B = 59;  // emerald-900 #064e3b
 const YELLOW_R = 133, YELLOW_G = 77, YELLOW_B = 14;
 const RED_R = 153, RED_G = 27, RED_B = 27;
 
