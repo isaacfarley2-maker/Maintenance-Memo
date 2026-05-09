@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import QRCode from "qrcode";
 import type { MemoResponse } from "@/lib/api";
 
 const NAVY_R = 30, NAVY_G = 42, NAVY_B = 68;
@@ -68,7 +69,7 @@ function labeledRow(doc: jsPDF, label: string, value: string, y: number): number
   return y + (lines.length * 4.5);
 }
 
-export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
+export async function generateMemoPDF(memo: MemoResponse, publicUrl: string): Promise<Blob> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
 
   // ── HEADER BAR ──
@@ -263,31 +264,41 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   }
 
   // ── FOOTER ──
-  const footerY = PAGE_H - 10;
-  drawDivider(doc, footerY - 5);
+  const QR_SIZE = 22; // mm
+  const footerY = PAGE_H - QR_SIZE - 8;
+  drawDivider(doc, footerY - 3);
 
-  // Footer label
+  // QR code — generated as PNG data URL, embedded in PDF right side
+  const qrDataUrl = await QRCode.toDataURL(publicUrl, {
+    width: 200,
+    margin: 1,
+    color: { dark: "#1e2a44", light: "#ffffff" },
+  });
+  doc.addImage(qrDataUrl, "PNG", PAGE_W - M - QR_SIZE, footerY, QR_SIZE, QR_SIZE);
+
+  // "Scan to reply" label under QR
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
+  doc.text("Scan to reply", PAGE_W - M - QR_SIZE / 2, footerY + QR_SIZE + 3, { align: "center" });
+
+  // Left side: label + URL text
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   doc.setTextColor(DARK_R, DARK_G, DARK_B);
-  doc.text("Reply with comments:", M, footerY - 4);
+  doc.text("Reply with comments:", M, footerY + 5);
 
-  // Generated timestamp on right
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
-  doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
-  doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY - 4, { align: "right" });
-
-  // Print the full https:// URL as plain text — iOS auto-detects and makes tappable
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
   doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
-  doc.text(publicUrl, M, footerY + 1);
-  // Underline to signal it's a link
-  const urlTextW = doc.getTextWidth(publicUrl);
-  doc.setDrawColor(NAVY_R, NAVY_G, NAVY_B);
-  doc.setLineWidth(0.25);
-  doc.line(M, footerY + 1.8, M + urlTextW, footerY + 1.8);
+  const urlLines = doc.splitTextToSize(publicUrl, PAGE_W - M * 2 - QR_SIZE - 6);
+  doc.text(urlLines, M, footerY + 10);
+
+  // Generated timestamp bottom-left
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
+  doc.text(`Generated ${new Date().toLocaleString()}`, M, footerY + QR_SIZE + 3);
 
   return doc.output("blob");
 }

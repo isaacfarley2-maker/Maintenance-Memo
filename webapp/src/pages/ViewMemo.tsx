@@ -201,7 +201,7 @@ export default function ViewMemo() {
     setPdfState("generating");
     try {
       const publicUrl = `${window.location.origin}/comment/${memo.id}`;
-      const blob = generateMemoPDF(memo, publicUrl);
+      const blob = await generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
 
       // Convert to base64 for cloud storage
@@ -248,7 +248,7 @@ export default function ViewMemo() {
     setPdfState("generating");
     try {
       const publicUrl = `${window.location.origin}/comment/${memo.id}`;
-      const blob = generateMemoPDF(memo, publicUrl);
+      const blob = await generateMemoPDF(memo, publicUrl);
       const fileName = memoFileName(memo.date);
       const file = new File([blob], fileName, { type: "application/pdf" });
       if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
