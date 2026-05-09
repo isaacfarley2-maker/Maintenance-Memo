@@ -16,6 +16,7 @@ function parseMemo(memo: any): MemoResponse {
     irrigation: JSON.parse(memo.irrigation || "{}"),
     shopEquipment: JSON.parse(memo.shopEquipment || "{}"),
     projectsAdmin: JSON.parse(memo.projectsAdmin || "{}"),
+    pdfGeneratedAt: memo.pdfGeneratedAt ? memo.pdfGeneratedAt.toISOString() : null,
     createdAt: memo.createdAt.toISOString(),
     updatedAt: memo.updatedAt.toISOString(),
   };
@@ -25,6 +26,36 @@ function parseMemo(memo: any): MemoResponse {
 memosRouter.get("/", async (c) => {
   const memos = await db.memo.findMany({ orderBy: { date: "desc" } });
   return c.json({ data: memos.map(parseMemo) });
+});
+
+// POST /api/memos/:id/pdf — store base64 PDF
+memosRouter.post("/:id/pdf", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json<{ pdfBase64: string }>();
+  if (!body.pdfBase64) return c.json({ error: { message: "pdfBase64 required" } }, 400);
+  const memo = await db.memo.update({
+    where: { id },
+    data: {
+      pdfData: body.pdfBase64,
+      pdfGeneratedAt: new Date(),
+    },
+  });
+  return c.json({ data: { pdfGeneratedAt: memo.pdfGeneratedAt!.toISOString() } });
+});
+
+// GET /api/memos/:id/pdf — return PDF file
+memosRouter.get("/:id/pdf", async (c) => {
+  const id = c.req.param("id");
+  const memo = await db.memo.findUnique({ where: { id } });
+  if (!memo || !memo.pdfData) return c.json({ error: { message: "PDF not found" } }, 404);
+  const buffer = Buffer.from(memo.pdfData, "base64");
+  return new Response(buffer, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${memo.date}_Bloomingdale_Daily_Memo.pdf"`,
+      "Content-Length": buffer.length.toString(),
+    },
+  });
 });
 
 // GET /api/memos/:id

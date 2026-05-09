@@ -26,6 +26,8 @@ model Memo {
   shopEquipment     String   @default("{}")
   projectsAdmin     String   @default("{}")
   paulNote          String   @default("")
+  pdfData          String?
+  pdfGeneratedAt   DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }

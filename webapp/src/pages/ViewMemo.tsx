@@ -1,7 +1,9 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { memosApi, type MemoResponse, type AreaWork } from "@/lib/api";
+import { generateMemoPDF, memoFileName } from "@/lib/pdf";
+import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -148,6 +150,8 @@ export default function ViewMemo() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const { toast } = useToast();
+  const [pdfState, setPdfState] = useState<"idle" | "generating" | "done" | "error">("idle");
 
   const { data: memo, isLoading, isError } = useQuery({
     queryKey: ["memo", id],
@@ -162,6 +166,79 @@ export default function ViewMemo() {
       navigate("/");
     },
   });
+
+  useEffect(() => {
+    if (memo?.pdfGeneratedAt) setPdfState("done");
+  }, [memo?.pdfGeneratedAt]);
+
+  async function handleGeneratePDF() {
+    if (!memo) return;
+    setPdfState("generating");
+    try {
+      const blob = generateMemoPDF(memo);
+      const fileName = memoFileName(memo.date);
+
+      // Convert to base64 for cloud storage
+      const reader = new FileReader();
+      const base64 = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          resolve(result.split(",")[1]); // strip data:application/pdf;base64,
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+
+      // Store in cloud
+      await memosApi.storePdf(memo.id, base64);
+      setPdfState("done");
+
+      // Share via Web Share API (iOS share sheet)
+      const file = new File([blob], fileName, { type: "application/pdf" });
+      if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
+        await navigator.share({
+          title: `Bloomingdale Daily Memo — ${memo.date}`,
+          files: [file],
+        });
+      } else {
+        // Fallback: download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast({ title: "PDF saved", description: "PDF downloaded to your device." });
+      }
+    } catch (err) {
+      console.error("PDF error", err);
+      setPdfState("error");
+      toast({ title: "PDF failed", description: "Could not generate PDF. Try again.", variant: "destructive" });
+    }
+  }
+
+  async function handleReshare() {
+    if (!memo) return;
+    setPdfState("generating");
+    try {
+      const blob = generateMemoPDF(memo);
+      const fileName = memoFileName(memo.date);
+      const file = new File([blob], fileName, { type: "application/pdf" });
+      if ((navigator as unknown as { canShare?: (data: object) => boolean }).canShare?.({ files: [file] })) {
+        await navigator.share({ title: `Bloomingdale Daily Memo — ${memo.date}`, files: [file] });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      setPdfState("done");
+    } catch {
+      setPdfState("done"); // Share cancelled is not an error
+    }
+  }
 
   const activeAreas = memo
     ? AREA_LABELS.filter(({ key }) => memo[key]?.status !== "N/A")
@@ -322,6 +399,56 @@ export default function ViewMemo() {
                 </div>
               </>
             ) : null}
+
+            {/* PDF Section */}
+            <div className="px-4 py-4 border-t border-border bg-card">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">
+                PDF Export
+              </p>
+              {memo.pdfGeneratedAt && pdfState !== "generating" ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    PDF saved {new Date(memo.pdfGeneratedAt).toLocaleDateString()}
+                  </div>
+                  <button
+                    onClick={handleReshare}
+                    className="flex items-center justify-center gap-2 w-full min-h-[48px] bg-primary text-primary-foreground rounded font-semibold text-sm hover:opacity-90 active:opacity-80 transition-opacity"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                    </svg>
+                    Re-share PDF
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleGeneratePDF}
+                  disabled={pdfState === "generating"}
+                  className="flex items-center justify-center gap-2 w-full min-h-[48px] bg-primary text-primary-foreground rounded font-semibold text-sm hover:opacity-90 active:opacity-80 transition-opacity disabled:opacity-60"
+                >
+                  {pdfState === "generating" ? (
+                    <>
+                      <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" strokeLinecap="round" />
+                      </svg>
+                      Generating PDF...
+                    </>
+                  ) : (
+                    <>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                        <line x1="12" y1="12" x2="12" y2="18" /><polyline points="9 15 12 18 15 15" />
+                      </svg>
+                      Generate & Share PDF
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>

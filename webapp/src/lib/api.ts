@@ -140,6 +140,7 @@ export interface MemoResponse {
   paulNote: string;
   createdAt: string;
   updatedAt: string;
+  pdfGeneratedAt: string | null;
 }
 
 export const memosApi = {
@@ -148,4 +149,7 @@ export const memosApi = {
   create: (data: unknown) => api.post<MemoResponse>("/api/memos", data),
   update: (id: string, data: unknown) => api.put<MemoResponse>(`/api/memos/${id}`, data),
   delete: (id: string) => api.delete<void>(`/api/memos/${id}`),
+  storePdf: (id: string, pdfBase64: string) =>
+    api.post<{ pdfGeneratedAt: string }>(`/api/memos/${id}/pdf`, { pdfBase64 }),
+  getPdfUrl: (id: string) => `${import.meta.env.VITE_BACKEND_URL || ""}/api/memos/${id}/pdf`,
 };

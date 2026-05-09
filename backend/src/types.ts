@@ -52,6 +52,7 @@ export interface MemoResponse {
   shopEquipment: AreaWork;
   projectsAdmin: AreaWork;
   paulNote: string;
+  pdfGeneratedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
