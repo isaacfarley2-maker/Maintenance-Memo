@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Memo {
+  id                String   @id @default(cuid())
+  date              String
+  dayType           String
+  crewCount         Int      @default(0)
+  courseStatus      String
+  overallUpdate     String   @default("")
+  quickFlags        String   @default("[]")
+  paulFollowUp      String   @default("")
+  tomorrowCarryover String   @default("")
+  dailySetup        String   @default("{}")
+  greens            String   @default("{}")
+  teesApproaches    String   @default("{}")
+  fairwaysRough     String   @default("{}")
+  bunkers           String   @default("{}")
+  irrigation        String   @default("{}")
+  shopEquipment     String   @default("{}")
+  projectsAdmin     String   @default("{}")
+  paulNote          String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}

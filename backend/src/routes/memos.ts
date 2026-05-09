@@ -1,0 +1,93 @@
+import { Hono } from "hono";
+import { db } from "../db";
+import { CreateMemoSchema, UpdateMemoSchema, MemoResponse } from "../types";
+
+export const memosRouter = new Hono();
+
+function parseMemo(memo: any): MemoResponse {
+  return {
+    ...memo,
+    quickFlags: JSON.parse(memo.quickFlags || "[]"),
+    dailySetup: JSON.parse(memo.dailySetup || "{}"),
+    greens: JSON.parse(memo.greens || "{}"),
+    teesApproaches: JSON.parse(memo.teesApproaches || "{}"),
+    fairwaysRough: JSON.parse(memo.fairwaysRough || "{}"),
+    bunkers: JSON.parse(memo.bunkers || "{}"),
+    irrigation: JSON.parse(memo.irrigation || "{}"),
+    shopEquipment: JSON.parse(memo.shopEquipment || "{}"),
+    projectsAdmin: JSON.parse(memo.projectsAdmin || "{}"),
+    createdAt: memo.createdAt.toISOString(),
+    updatedAt: memo.updatedAt.toISOString(),
+  };
+}
+
+// GET /api/memos — list all, newest first
+memosRouter.get("/", async (c) => {
+  const memos = await db.memo.findMany({ orderBy: { date: "desc" } });
+  return c.json({ data: memos.map(parseMemo) });
+});
+
+// GET /api/memos/:id
+memosRouter.get("/:id", async (c) => {
+  const id = c.req.param("id");
+  const memo = await db.memo.findUnique({ where: { id } });
+  if (!memo) return c.json({ error: { message: "Memo not found" } }, 404);
+  return c.json({ data: parseMemo(memo) });
+});
+
+// POST /api/memos
+memosRouter.post("/", async (c) => {
+  const body = await c.req.json();
+  const parsed = CreateMemoSchema.parse(body);
+  const memo = await db.memo.create({
+    data: {
+      ...parsed,
+      quickFlags: JSON.stringify(parsed.quickFlags),
+      dailySetup: JSON.stringify(parsed.dailySetup),
+      greens: JSON.stringify(parsed.greens),
+      teesApproaches: JSON.stringify(parsed.teesApproaches),
+      fairwaysRough: JSON.stringify(parsed.fairwaysRough),
+      bunkers: JSON.stringify(parsed.bunkers),
+      irrigation: JSON.stringify(parsed.irrigation),
+      shopEquipment: JSON.stringify(parsed.shopEquipment),
+      projectsAdmin: JSON.stringify(parsed.projectsAdmin),
+    },
+  });
+  return c.json({ data: parseMemo(memo) }, 201);
+});
+
+// PUT /api/memos/:id
+memosRouter.put("/:id", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json();
+  const parsed = UpdateMemoSchema.parse(body);
+
+  const updateData: any = { ...parsed };
+  if (parsed.quickFlags !== undefined) updateData.quickFlags = JSON.stringify(parsed.quickFlags);
+  if (parsed.dailySetup !== undefined) updateData.dailySetup = JSON.stringify(parsed.dailySetup);
+  if (parsed.greens !== undefined) updateData.greens = JSON.stringify(parsed.greens);
+  if (parsed.teesApproaches !== undefined) updateData.teesApproaches = JSON.stringify(parsed.teesApproaches);
+  if (parsed.fairwaysRough !== undefined) updateData.fairwaysRough = JSON.stringify(parsed.fairwaysRough);
+  if (parsed.bunkers !== undefined) updateData.bunkers = JSON.stringify(parsed.bunkers);
+  if (parsed.irrigation !== undefined) updateData.irrigation = JSON.stringify(parsed.irrigation);
+  if (parsed.shopEquipment !== undefined) updateData.shopEquipment = JSON.stringify(parsed.shopEquipment);
+  if (parsed.projectsAdmin !== undefined) updateData.projectsAdmin = JSON.stringify(parsed.projectsAdmin);
+
+  try {
+    const memo = await db.memo.update({ where: { id }, data: updateData });
+    return c.json({ data: parseMemo(memo) });
+  } catch {
+    return c.json({ error: { message: "Memo not found" } }, 404);
+  }
+});
+
+// DELETE /api/memos/:id
+memosRouter.delete("/:id", async (c) => {
+  const id = c.req.param("id");
+  try {
+    await db.memo.delete({ where: { id } });
+  } catch {
+    return c.json({ error: { message: "Memo not found" } }, 404);
+  }
+  return c.json(null, 204);
+});
