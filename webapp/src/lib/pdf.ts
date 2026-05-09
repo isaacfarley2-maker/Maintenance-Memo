@@ -266,12 +266,14 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   const footerY = PAGE_H - 10;
   drawDivider(doc, footerY - 5);
 
-  // "Reply with comments" link on left
+  // "Reply with comments" link on left — draw text, then add link annotation rect
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(NAVY_R, NAVY_G, NAVY_B);
   const replyLabel = "Reply with comments ->";
-  doc.textWithLink(replyLabel, M, footerY - 1, { url: publicUrl });
+  doc.text(replyLabel, M, footerY - 1);
+  const replyW = doc.getTextWidth(replyLabel);
+  doc.link(M, footerY - 4, replyW, 4.5, { url: publicUrl });
 
   // Generated timestamp on right
   doc.setFont("helvetica", "normal");
@@ -279,11 +281,13 @@ export function generateMemoPDF(memo: MemoResponse, publicUrl: string): Blob {
   doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
   doc.text(`Generated ${new Date().toLocaleString()}`, PAGE_W - M, footerY - 1, { align: "right" });
 
-  // URL on next line, smaller
+  // URL on next line — also clickable
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
   doc.setTextColor(GRAY_R, GRAY_G, GRAY_B);
   doc.text(publicUrl, M, footerY + 3);
+  const urlW = doc.getTextWidth(publicUrl);
+  doc.link(M, footerY + 0.5, urlW, 3.5, { url: publicUrl });
 
   return doc.output("blob");
 }
