@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { memosApi, type AreaWork } from "@/lib/api";
@@ -43,6 +43,30 @@ interface AreasState {
   projectsAdmin: AreaWork;
 }
 
+const DRAFT_KEY = "newMemo_draft";
+
+function loadDraft(): { snapshot: SnapshotState; areas: AreasState; paulNote: string } | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(snapshot: SnapshotState, areas: AreasState, paulNote: string): void {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ snapshot, areas, paulNote }));
+  } catch (_e) {
+    // storage quota exceeded — silently ignore
+  }
+}
+
+function clearDraft(): void {
+  localStorage.removeItem(DRAFT_KEY);
+}
+
 const AREA_LABELS: { key: keyof AreasState; name: string }[] = [
   { key: "dailySetup", name: "Daily Setup" },
   { key: "greens", name: "Greens" },
@@ -58,7 +82,9 @@ export default function NewMemo() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [snapshot, setSnapshot] = useState<SnapshotState>({
+  const draft = loadDraft();
+
+  const [snapshot, setSnapshot] = useState<SnapshotState>(draft?.snapshot ?? {
     date: todayISO(),
     dayType: "Mow day",
     crewCount: 0,
@@ -69,7 +95,7 @@ export default function NewMemo() {
     tomorrowCarryover: "",
   });
 
-  const [areas, setAreas] = useState<AreasState>({
+  const [areas, setAreas] = useState<AreasState>(draft?.areas ?? {
     dailySetup: { ...DEFAULT_AREA },
     greens: { ...DEFAULT_AREA },
     teesApproaches: { ...DEFAULT_AREA },
@@ -80,11 +106,16 @@ export default function NewMemo() {
     projectsAdmin: { ...DEFAULT_AREA },
   });
 
-  const [paulNote, setPaulNote] = useState("");
+  const [paulNote, setPaulNote] = useState(draft?.paulNote ?? "");
+
+  useEffect(() => {
+    saveDraft(snapshot, areas, paulNote);
+  }, [snapshot, areas, paulNote]);
 
   const mutation = useMutation({
     mutationFn: (data: unknown) => memosApi.create(data),
     onSuccess: () => {
+      clearDraft();
       queryClient.invalidateQueries({ queryKey: ["memos"] });
       navigate("/");
     },
