@@ -1,0 +1,11 @@
+[build]
+builder = "nixpacks"
+buildCommand = "cd webapp && bun install && bun run build && cd ../backend && bun install && bunx prisma generate"
+
+[deploy]
+startCommand = "cd backend && bash scripts/start"
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+
+[[volumes]]
+mountPath = "/data"

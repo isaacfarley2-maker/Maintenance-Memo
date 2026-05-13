@@ -1,6 +1,7 @@
 import "@vibecodeapp/proxy"; // DO NOT REMOVE OTHERWISE VIBECODE PROXY WILL NOT WORK
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { serveStatic } from "hono/bun";
 import "./env";
 import { sampleRouter } from "./routes/sample";
 import { memosRouter } from "./routes/memos";
@@ -18,6 +19,8 @@ const allowed = [
   /^https:\/\/[a-z0-9-]+\.vibecodeapp\.com$/,
   /^https:\/\/[a-z0-9-]+\.vibecode\.dev$/,
   /^https:\/\/vibecode\.dev$/,
+  /^https:\/\/[a-z0-9-]+\.up\.railway\.app$/,
+  /^https:\/\/[a-z0-9-]+\.railway\.app$/,
 ];
 
 app.use(
@@ -38,6 +41,17 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 app.route("/api/sample", sampleRouter);
 app.route("/api/memos", memosRouter);
 app.route("/api/public", publicRouter);
+
+// Serve frontend static files (production build)
+const distDir = "../webapp/dist";
+app.use("*", serveStatic({ root: distDir }));
+app.get("*", async (c) => {
+  const indexFile = Bun.file(`${distDir}/index.html`);
+  if (await indexFile.exists()) {
+    return new Response(indexFile, { headers: { "Content-Type": "text/html" } });
+  }
+  return c.notFound();
+});
 
 const port = Number(process.env.PORT) || 3000;
 
