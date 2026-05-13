@@ -1,6 +1,9 @@
 [build]
-builder = "nixpacks"
+builder = "railpack"
 buildCommand = "cd webapp && bun install && bun run build && cd ../backend && bun install && bunx prisma generate"
+
+[build.variables]
+RAILPACK_BUN_VERSION = "latest"
 
 [deploy]
 startCommand = "cd backend && bash scripts/start"
